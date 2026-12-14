@@ -350,44 +350,39 @@ const ADMIN_EMAIL = "klevaka.kostia@gmail.com"; // UI only; real protection is i
 const DAILY_BONUS = 500, DAY = 86400000, CELL_W = 240;
 const RAR = { Common:'#9aa3b2', Rare:'#4b69ff', Epic:'#8847ff', Legendary:'#d32ee6', Mythic:'#ebca42' };
 
-/* original generated artwork: simple silhouettes + gradient + pattern, no third-party images */
-function svgSkin(type, c1, c2, acc, pat) {
-  const S = {
-    pistol: '<rect x="34" y="40" width="118" height="26" rx="5"/><rect x="150" y="45" width="24" height="14" rx="3"/><polygon points="62,66 100,66 92,106 68,106"/><rect x="82" y="66" width="16" height="16"/>',
-    smg: '<rect x="30" y="46" width="100" height="26" rx="5"/><rect x="128" y="52" width="40" height="9" rx="2"/><polygon points="72,72 88,72 84,108 66,108"/><polygon points="104,72 120,72 116,94 104,94"/><rect x="6" y="50" width="26" height="8" rx="2"/><rect x="44" y="38" width="30" height="8" rx="2"/>',
-    rifle: '<polygon points="6,46 26,46 26,76 6,84"/><rect x="24" y="50" width="116" height="22" rx="4"/><rect x="138" y="54" width="52" height="8" rx="2"/><rect x="104" y="44" width="38" height="30" rx="4"/><polygon points="78,72 100,72 94,104 74,104"/><rect x="64" y="42" width="30" height="8" rx="2"/><polygon points="52,72 70,72 64,96 48,96"/>',
-    sniper: '<polygon points="4,44 30,46 30,78 4,86"/><rect x="28" y="52" width="110" height="20" rx="4"/><rect x="136" y="58" width="60" height="7" rx="2"/><rect x="58" y="30" width="62" height="14" rx="7"/><rect x="66" y="44" width="6" height="10"/><rect x="104" y="44" width="6" height="10"/><polygon points="82,72 100,72 94,100 78,100"/>',
-    knife: '<path d="M64 20Q152 8 172 90Q132 54 76 60Z"/><rect x="26" y="58" width="52" height="14" rx="7" transform="rotate(-14 52 65)"/><path fill-rule="evenodd" d="M20 88a14 14 0 1 0 28 0a14 14 0 1 0-28 0zM29 88a5 5 0 1 0 10 0a5 5 0 1 0-10 0z"/>',
-    blade: '<polygon points="40,98 150,30 178,46 70,112"/><rect x="14" y="84" width="46" height="15" rx="6" transform="rotate(-28 37 92)"/>'
-  };
-  const P = {
-    stripes: `<pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="12" fill="${acc}" opacity=".75"/></pattern>`,
-    dots: `<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.4" fill="${acc}" opacity=".85"/></pattern>`,
-    grid: `<pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H12M0 0V12" stroke="${acc}" stroke-width="1.6" opacity=".7" fill="none"/></pattern>`,
-    camo: `<pattern id="p" width="44" height="32" patternUnits="userSpaceOnUse"><ellipse cx="10" cy="9" rx="10" ry="6" fill="${acc}" opacity=".55"/><ellipse cx="30" cy="22" rx="12" ry="7" fill="${acc}" opacity=".55"/></pattern>`,
-    zig: `<pattern id="p" width="20" height="14" patternUnits="userSpaceOnUse"><path d="M0 10L5 3L10 10L15 3L20 10" stroke="${acc}" stroke-width="2.4" fill="none" opacity=".85"/></pattern>`
-  };
-  const sh = S[type];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><defs><radialGradient id="bg"><stop offset="0" stop-color="${c1}" stop-opacity=".35"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>${P[pat]}</defs><circle cx="100" cy="62" r="60" fill="url(#bg)"/><g fill="#0b0712" stroke="#0b0712" stroke-width="5" stroke-linejoin="round">${sh}</g><g fill="url(#g)">${sh}</g><g fill="url(#p)">${sh}</g></svg>`;
+/* white weapon silhouettes with a rarity-coloured glow (original artwork, no third-party images) */
+const SHAPES = {
+  pistol: '<rect x="34" y="40" width="118" height="26" rx="5"/><rect x="150" y="45" width="24" height="14" rx="3"/><polygon points="62,66 100,66 92,106 68,106"/><rect x="82" y="66" width="16" height="16"/>',
+  deagle: '<rect x="26" y="34" width="132" height="32" rx="4"/><rect x="156" y="42" width="30" height="16" rx="3"/><polygon points="64,66 108,66 98,110 70,110"/><rect x="86" y="66" width="18" height="18"/><rect x="34" y="28" width="14" height="6"/>',
+  smg: '<rect x="30" y="46" width="100" height="26" rx="5"/><rect x="128" y="52" width="40" height="9" rx="2"/><polygon points="72,72 88,72 84,108 66,108"/><polygon points="104,72 120,72 116,94 104,94"/><rect x="6" y="50" width="26" height="8" rx="2"/><rect x="44" y="38" width="30" height="8" rx="2"/>',
+  rifle: '<polygon points="6,46 26,46 26,76 6,84"/><rect x="24" y="50" width="116" height="22" rx="4"/><rect x="138" y="54" width="52" height="8" rx="2"/><rect x="104" y="44" width="38" height="30" rx="4"/><polygon points="78,72 100,72 94,104 74,104"/><rect x="64" y="42" width="30" height="8" rx="2"/><polygon points="52,72 70,72 64,96 48,96"/>',
+  ak: '<polygon points="4,46 30,44 30,78 4,86"/><rect x="28" y="50" width="104" height="22" rx="4"/><rect x="130" y="54" width="60" height="8" rx="2"/><rect x="100" y="44" width="38" height="30" rx="4"/><path d="M84 72h24l16 34-9 5-22-24z"/><polygon points="52,72 70,72 64,96 48,96"/><rect x="176" y="46" width="6" height="10"/>',
+  sniper: '<polygon points="4,44 30,46 30,78 4,86"/><rect x="28" y="52" width="110" height="20" rx="4"/><rect x="136" y="58" width="60" height="7" rx="2"/><rect x="58" y="30" width="62" height="14" rx="7"/><rect x="66" y="44" width="6" height="10"/><rect x="104" y="44" width="6" height="10"/><polygon points="82,72 100,72 94,100 78,100"/>',
+  knife: '<path d="M64 20Q152 8 172 90Q132 54 76 60Z"/><rect x="26" y="58" width="52" height="14" rx="7" transform="rotate(-14 52 65)"/><path fill-rule="evenodd" d="M20 88a14 14 0 1 0 28 0a14 14 0 1 0-28 0zM29 88a5 5 0 1 0 10 0a5 5 0 1 0-10 0z"/>',
+  butterfly: '<polygon points="62,66 178,32 184,43 72,80"/><rect x="12" y="62" width="66" height="12" rx="6" transform="rotate(-12 45 68)"/><rect x="12" y="78" width="66" height="12" rx="6" transform="rotate(-3 45 84)"/>',
+  blade: '<polygon points="40,98 150,30 178,46 70,112"/><rect x="14" y="84" width="46" height="15" rx="6" transform="rotate(-28 37 92)"/>'
+};
+function sil(type, glow) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><defs><radialGradient id="bg"><stop offset="0" stop-color="${glow}" stop-opacity=".6"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="64" rx="94" ry="54" fill="url(#bg)"/><g fill="#fff">${SHAPES[type]}</g></svg>`;
   return URL.createObjectURL(new Blob([svg], { type:'image/svg+xml' }));
 }
-const mk = (id, name, price, rarity, img) => ({ id, name, price, rarity, color:RAR[rarity], img });
+const mk = (id, name, price, rarity, type) => ({ id, name, price, rarity, color:RAR[rarity], img:sil(type, RAR[rarity]) });
 const SKINS = [
-  mk('p250',  'P250 Static',      90,    'Common',    svgSkin('pistol', '#5b6577', '#2b3140', '#9aa3b2', 'stripes')),
-  mk('tec',   'Tec Sandstorm',    120,   'Common',    svgSkin('smg',    '#b08a4a', '#5c4421', '#e8c77a', 'camo')),
-  mk('glock', 'Glock Fade',       150,   'Rare',      "https://i.postimg.cc/Hk5Jznr2/Gemini-Generated-Image-m3j83tm3j83tm3j8.png"),
-  mk('mp9',   'MP9 Cyber',        220,   'Rare',      svgSkin('smg',    '#2fa8ff', '#0a3a8a', '#8be9ff', 'grid')),
-  mk('five',  'Five-SeveN Ember', 300,   'Rare',      svgSkin('pistol', '#ff7a2f', '#8a1c0a', '#ffd27a', 'zig')),
-  mk('deagle','Deagle',           400,   'Epic',      "https://i.postimg.cc/HL5phv0W/ааааа.png"),
-  mk('sg',    'SG Frostbite',     650,   'Epic',      svgSkin('rifle',  '#7fe7ff', '#2a5ad8', '#ffffff', 'dots')),
-  mk('galil', 'Galil Toxic',      900,   'Epic',      svgSkin('rifle',  '#7dff3a', '#1d6b12', '#102a0a', 'zig')),
-  mk('ak',    'AK Neon',          1200,  'Legendary', "https://i.postimg.cc/3NW96mG1/Gemini_Generated_Image_rii36prii36prii3.png"),
-  mk('m4',    'M4 Voltage',       2000,  'Legendary', svgSkin('rifle',  '#ffe14a', '#b25a00', '#1a1a1a', 'stripes')),
-  mk('scout', 'Scout Nebula',     3200,  'Legendary', svgSkin('sniper', '#b44bff', '#2a1a7a', '#ff9bf0', 'dots')),
-  mk('falch', 'Falchion Plasma',  6000,  'Mythic',    svgSkin('blade',  '#ff4fd8', '#4a1a9a', '#ffffff', 'zig')),
-  mk('kara',  'Karambit Void',    9000,  'Mythic',    svgSkin('knife',  '#35d0ff', '#1a0a3a', '#b06bff', 'grid')),
-  mk('butterfly','Butterfly',     15000, 'Mythic',    "https://i.postimg.cc/ZRsrkWDd/Gemini_Generated_Image_i0cyvji0cyvji0cy.png"),
-  mk('awp',   'AWP Dragonfire',   25000, 'Mythic',    svgSkin('sniper', '#ff3b1a', '#3a0500', '#ffd24a', 'camo'))
+  mk('p250',     'P250 Static',      90,    'Common',    'pistol'),
+  mk('tec',      'Tec Sandstorm',    120,   'Common',    'smg'),
+  mk('glock',    'Glock Fade',       150,   'Rare',      'pistol'),
+  mk('mp9',      'MP9 Cyber',        220,   'Rare',      'smg'),
+  mk('five',     'Five-SeveN Ember', 300,   'Rare',      'pistol'),
+  mk('deagle',   'Deagle',           400,   'Epic',      'deagle'),
+  mk('sg',       'SG Frostbite',     650,   'Epic',      'rifle'),
+  mk('galil',    'Galil Toxic',      900,   'Epic',      'rifle'),
+  mk('ak',       'AK Neon',          1200,  'Legendary', 'ak'),
+  mk('m4',       'M4 Voltage',       2000,  'Legendary', 'rifle'),
+  mk('scout',    'Scout Nebula',     3200,  'Legendary', 'sniper'),
+  mk('falch',    'Falchion Plasma',  6000,  'Mythic',    'blade'),
+  mk('kara',     'Karambit Void',    9000,  'Mythic',    'knife'),
+  mk('butterfly','Butterfly',        15000, 'Mythic',    'butterfly'),
+  mk('awp',      'AWP Dragonfire',   25000, 'Mythic',    'sniper')
 ].sort((a, b) => a.price - b.price);
 const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
 const preload = () => SKINS.forEach(s => { const i = new Image(); i.decoding = 'async'; i.src = s.img; });
