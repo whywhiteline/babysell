@@ -74,9 +74,9 @@ main { max-width:1300px; margin:0 auto; padding:70px 30px 120px; }
 .title { font-size:clamp(22px,4vw,34px); color:var(--main); margin-bottom:12px; letter-spacing:4px; text-align:center; }
 .lead { text-align:center; color:#8a8398; margin-bottom:40px; }
 
-.case-card { background:rgba(4,3,10,.85); padding:50px; border-radius:40px; text-align:center; border:1px solid rgba(255,157,0,.12); transition:1s var(--ease); cursor:pointer; max-width:420px; margin:0 auto; position:relative; overflow:hidden; }
+.case-card { background:rgba(4,3,10,.85); padding:34px 22px; border-radius:40px; text-align:center; border:1px solid rgba(255,157,0,.12); transition:1s var(--ease); cursor:pointer; position:relative; overflow:hidden; }
 .case-card:hover { transform:translateY(-14px); border-color:var(--main); box-shadow:0 30px 80px rgba(255,157,0,.15); }
-.case-card img { width:100%; max-width:240px; filter:drop-shadow(0 20px 30px rgba(0,0,0,.8)); animation:float 4s ease-in-out infinite; }
+.case-card img { width:100%; max-width:240px; filter:hue-rotate(var(--hue,0deg)) drop-shadow(0 20px 30px rgba(0,0,0,.8)); animation:float 4s ease-in-out infinite; }
 @keyframes float { 50%{transform:translateY(-10px)} }
 .price { color:var(--main); font-size:30px; font-weight:900; margin-top:12px; }
 
@@ -130,6 +130,13 @@ select,input[type=text],input[type=number],input[type=search] { background:rgba(
 .odds i { font-style:normal; font-weight:700; }
 .exit { color:#666; cursor:pointer; margin-top:22px; display:inline-block; }
 .exit:hover { color:#fff; }
+
+.cases { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:28px; }
+.case-card h2 { font-size:19px; }
+.case-card small { color:#8a8398; display:block; margin-top:6px; }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:5px 12px 5px 6px; border:1px solid var(--c); border-radius:22px; color:#ccc; font-size:14px; }
+.chip img { width:36px; height:26px; object-fit:contain; }
+.chip i { color:var(--c); }
 
 /* ---------- result popup ---------- */
 #result .box { max-width:460px; background:#0d0914; border:1px solid var(--c,var(--main)); border-radius:40px; padding:44px; box-shadow:0 0 80px -10px var(--c,var(--main)); animation:pop .5s var(--ease); }
@@ -227,11 +234,7 @@ footer { text-align:center; color:#4d4660; padding:30px; font-size:14px; letter-
     <section id="page-market" class="page">
       <h1 class="title">MARKET</h1>
       <p class="lead">Open the case, win a skin, sell it or upgrade it into something rarer.</p>
-      <div class="case-card" id="open-case">
-        <img src="https://i.postimg.cc/ZnHQ1pwz/AAA.png" alt="Supreme case">
-        <h2 style="margin-top:26px;letter-spacing:5px">SUPREME CASE</h2>
-        <div class="price">1,000 B</div>
-      </div>
+      <div class="cases" id="cases"></div>
       <div class="bonus">
         <p id="bonus-text">Log in to claim your free daily bonus.</p>
         <button class="btn" id="bonus-btn" disabled>CLAIM +500 B</button>
@@ -335,15 +338,57 @@ const firebaseConfig = {
   appId:"1:955498378146:web:52f027f8e97398e75b78fb"
 };
 const ADMIN_EMAIL = "klevaka.kostia@gmail.com"; // UI only; real protection is in database.rules.json
-const CASE_PRICE = 1000, DAILY_BONUS = 500, DAY = 86400000, CELL_W = 240;
+const DAILY_BONUS = 500, DAY = 86400000, CELL_W = 240;
+const RAR = { Common:'#9aa3b2', Rare:'#4b69ff', Epic:'#8847ff', Legendary:'#d32ee6', Mythic:'#ebca42' };
 
+/* original generated artwork: simple silhouettes + gradient + pattern, no third-party images */
+function svgSkin(type, c1, c2, acc, pat) {
+  const S = {
+    pistol: '<rect x="34" y="40" width="118" height="26" rx="5"/><rect x="150" y="45" width="24" height="14" rx="3"/><polygon points="62,66 100,66 92,106 68,106"/><rect x="82" y="66" width="16" height="16"/>',
+    smg: '<rect x="30" y="46" width="100" height="26" rx="5"/><rect x="128" y="52" width="40" height="9" rx="2"/><polygon points="72,72 88,72 84,108 66,108"/><polygon points="104,72 120,72 116,94 104,94"/><rect x="6" y="50" width="26" height="8" rx="2"/><rect x="44" y="38" width="30" height="8" rx="2"/>',
+    rifle: '<polygon points="6,46 26,46 26,76 6,84"/><rect x="24" y="50" width="116" height="22" rx="4"/><rect x="138" y="54" width="52" height="8" rx="2"/><rect x="104" y="44" width="38" height="30" rx="4"/><polygon points="78,72 100,72 94,104 74,104"/><rect x="64" y="42" width="30" height="8" rx="2"/><polygon points="52,72 70,72 64,96 48,96"/>',
+    sniper: '<polygon points="4,44 30,46 30,78 4,86"/><rect x="28" y="52" width="110" height="20" rx="4"/><rect x="136" y="58" width="60" height="7" rx="2"/><rect x="58" y="30" width="62" height="14" rx="7"/><rect x="66" y="44" width="6" height="10"/><rect x="104" y="44" width="6" height="10"/><polygon points="82,72 100,72 94,100 78,100"/>',
+    knife: '<path d="M64 20Q152 8 172 90Q132 54 76 60Z"/><rect x="26" y="58" width="52" height="14" rx="7" transform="rotate(-14 52 65)"/><path fill-rule="evenodd" d="M20 88a14 14 0 1 0 28 0a14 14 0 1 0-28 0zM29 88a5 5 0 1 0 10 0a5 5 0 1 0-10 0z"/>',
+    blade: '<polygon points="40,98 150,30 178,46 70,112"/><rect x="14" y="84" width="46" height="15" rx="6" transform="rotate(-28 37 92)"/>'
+  };
+  const P = {
+    stripes: `<pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="12" fill="${acc}" opacity=".75"/></pattern>`,
+    dots: `<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.4" fill="${acc}" opacity=".85"/></pattern>`,
+    grid: `<pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H12M0 0V12" stroke="${acc}" stroke-width="1.6" opacity=".7" fill="none"/></pattern>`,
+    camo: `<pattern id="p" width="44" height="32" patternUnits="userSpaceOnUse"><ellipse cx="10" cy="9" rx="10" ry="6" fill="${acc}" opacity=".55"/><ellipse cx="30" cy="22" rx="12" ry="7" fill="${acc}" opacity=".55"/></pattern>`,
+    zig: `<pattern id="p" width="20" height="14" patternUnits="userSpaceOnUse"><path d="M0 10L5 3L10 10L15 3L20 10" stroke="${acc}" stroke-width="2.4" fill="none" opacity=".85"/></pattern>`
+  };
+  const sh = S[type];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><defs><radialGradient id="bg"><stop offset="0" stop-color="${c1}" stop-opacity=".35"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>${P[pat]}</defs><circle cx="100" cy="62" r="60" fill="url(#bg)"/><g fill="#0b0712" stroke="#0b0712" stroke-width="5" stroke-linejoin="round">${sh}</g><g fill="url(#g)">${sh}</g><g fill="url(#p)">${sh}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const mk = (id, name, price, rarity, img) => ({ id, name, price, rarity, color:RAR[rarity], img });
 const SKINS = [
-  { name:"Glock Fade", img:"https://i.postimg.cc/Hk5Jznr2/Gemini-Generated-Image-m3j83tm3j83tm3j8.png", price:150,   color:"#4b69ff", rarity:"Rare",      weight:55 },
-  { name:"Deagle",     img:"https://i.postimg.cc/HL5phv0W/ааааа.png",                                   price:400,   color:"#8847ff", rarity:"Epic",      weight:30 },
-  { name:"AK Neon",    img:"https://i.postimg.cc/3NW96mG1/Gemini_Generated_Image_rii36prii36prii3.png", price:1200,  color:"#d32ee6", rarity:"Legendary", weight:12 },
-  { name:"Butterfly",  img:"https://i.postimg.cc/ZRsrkWDd/Gemini_Generated_Image_i0cyvji0cyvji0cy.png", price:15000, color:"#ebca42", rarity:"Mythic",    weight:3  }
+  mk('p250',  'P250 Static',      90,    'Common',    svgSkin('pistol', '#5b6577', '#2b3140', '#9aa3b2', 'stripes')),
+  mk('tec',   'Tec Sandstorm',    120,   'Common',    svgSkin('smg',    '#b08a4a', '#5c4421', '#e8c77a', 'camo')),
+  mk('glock', 'Glock Fade',       150,   'Rare',      "https://i.postimg.cc/Hk5Jznr2/Gemini-Generated-Image-m3j83tm3j83tm3j8.png"),
+  mk('mp9',   'MP9 Cyber',        220,   'Rare',      svgSkin('smg',    '#2fa8ff', '#0a3a8a', '#8be9ff', 'grid')),
+  mk('five',  'Five-SeveN Ember', 300,   'Rare',      svgSkin('pistol', '#ff7a2f', '#8a1c0a', '#ffd27a', 'zig')),
+  mk('deagle','Deagle',           400,   'Epic',      "https://i.postimg.cc/HL5phv0W/ааааа.png"),
+  mk('sg',    'SG Frostbite',     650,   'Epic',      svgSkin('rifle',  '#7fe7ff', '#2a5ad8', '#ffffff', 'dots')),
+  mk('galil', 'Galil Toxic',      900,   'Epic',      svgSkin('rifle',  '#7dff3a', '#1d6b12', '#102a0a', 'zig')),
+  mk('ak',    'AK Neon',          1200,  'Legendary', "https://i.postimg.cc/3NW96mG1/Gemini_Generated_Image_rii36prii36prii3.png"),
+  mk('m4',    'M4 Voltage',       2000,  'Legendary', svgSkin('rifle',  '#ffe14a', '#b25a00', '#1a1a1a', 'stripes')),
+  mk('scout', 'Scout Nebula',     3200,  'Legendary', svgSkin('sniper', '#b44bff', '#2a1a7a', '#ff9bf0', 'dots')),
+  mk('falch', 'Falchion Plasma',  6000,  'Mythic',    svgSkin('blade',  '#ff4fd8', '#4a1a9a', '#ffffff', 'zig')),
+  mk('kara',  'Karambit Void',    9000,  'Mythic',    svgSkin('knife',  '#35d0ff', '#1a0a3a', '#b06bff', 'grid')),
+  mk('butterfly','Butterfly',     15000, 'Mythic',    "https://i.postimg.cc/ZRsrkWDd/Gemini_Generated_Image_i0cyvji0cyvji0cy.png"),
+  mk('awp',   'AWP Dragonfire',   25000, 'Mythic',    svgSkin('sniper', '#ff3b1a', '#3a0500', '#ffd24a', 'camo'))
+].sort((a, b) => a.price - b.price);
+const SKIN_BY_ID = Object.fromEntries(SKINS.map(s => [s.id, s]));
+
+/* items: [skinId, weight]. Each case pays back roughly 77-82% of its price on average. */
+const CASES = [
+  { name:'Starter Case', price:150,  hue:140, tag:'Cheap and cheerful',   items:[['p250',45],['tec',30],['glock',15],['mp9',8],['five',2]] },
+  { name:'Supreme Case', price:1000, hue:0,   tag:'The classic',          items:[['glock',55],['deagle',30],['ak',12],['butterfly',3]] },
+  { name:'Neon Case',    price:2500, hue:200, tag:'Bright and dangerous', items:[['sg',30],['galil',28],['m4',22],['scout',12],['falch',6],['butterfly',2]] },
+  { name:'Royal Case',   price:8000, hue:280, tag:'High rollers only',    items:[['m4',22],['scout',30],['falch',20],['kara',16],['butterfly',9],['awp',3]] }
 ];
-const TOTAL_W = SKINS.reduce((a,s)=>a+s.weight,0);
 
 /* =================== HELPERS =================== */
 const $ = s => document.querySelector(s);
@@ -351,7 +396,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n||0).toLocaleString('en-US') + ' B';
 const skinOf = it => SKINS.find(s => s.name === it.name) || it;   // trust catalogue price/colour, not stored copy
-const pure = s => ({ name:s.name, img:s.img, price:s.price, color:s.color });
+const pure = s => ({ name:s.name, img:s.id, price:s.price, color:s.color });   // image comes from the catalogue, so only a short id is stored
 
 function toast(msg, type='') {
   const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg;
@@ -546,32 +591,64 @@ $('#sell-all').onclick = async () => {
 };
 
 /* =================== CASE =================== */
-function rollSkin() {
-  let r = Math.random() * TOTAL_W;
-  for (const s of SKINS) { if ((r -= s.weight) < 0) return s; }
-  return SKINS[0];
+let curCase = CASES[1];
+const caseSkins = c => c.items.map(([id, w]) => ({ skin:SKIN_BY_ID[id], w }));
+const caseTotal = c => c.items.reduce((a, x) => a + x[1], 0);
+function rollSkin(c) {
+  const list = caseSkins(c);
+  let r = Math.random() * caseTotal(c);
+  for (const x of list) { if ((r -= x.w) < 0) return x.skin; }
+  return list[0].skin;
 }
-$('#odds').innerHTML = SKINS.map(s => `<span style="color:${s.color}"><i>${s.name}</i> ${(s.weight/TOTAL_W*100).toFixed(1)}%</span>`).join('');
 
-$('#open-case').onclick = () => { if (!user) return login(); $('#c-status').textContent = 'SUPREME CASE'; $('#cmodal').classList.add('on'); };
+function renderCases() {
+  $('#cases').innerHTML = CASES.map((c, i) => `
+    <div class="case-card" data-case="${i}" style="--hue:${c.hue}deg">
+      <img src="https://i.postimg.cc/ZnHQ1pwz/AAA.png" alt="${esc(c.name)}">
+      <h2 style="margin-top:20px;letter-spacing:3px">${esc(c.name.toUpperCase())}</h2>
+      <small>${esc(c.tag)}</small>
+      <div class="price">${c.price.toLocaleString('en-US')} B</div>
+    </div>`).join('');
+}
+renderCases();
+$('#cases').addEventListener('click', e => {
+  const el = e.target.closest('[data-case]'); if (!el) return;
+  if (!user) return login();
+  openCase(CASES[el.dataset.case]);
+});
+
+function openCase(c) {
+  curCase = c;
+  $('#c-status').textContent = c.name.toUpperCase();
+  $('#spin-btn').textContent = `OPEN FOR ${c.price.toLocaleString('en-US')} B`;
+  const tot = caseTotal(c);
+  $('#odds').innerHTML = caseSkins(c).map(x => `<span class="chip" style="--c:${x.skin.color}"><img src="${esc(x.skin.img)}" alt=""><i>${esc(x.skin.name)}</i> ${(x.w / tot * 100).toFixed(1)}%</span>`).join('');
+  $('#strip').innerHTML = ''; $('#strip').style.transition = 'none'; $('#strip').style.transform = 'translateX(0)';
+  $('#cmodal').classList.add('on');
+}
 $('#c-exit').onclick = closeCase;
 function closeCase() { if (!busy) $('#cmodal').classList.remove('on'); }
 $('#spin-btn').onclick = startSpin;
 
-function cellHTML(s) { return `<div class="cell" style="--c:${s.color}"><img src="${s.img}" alt=""><span>${s.name}</span></div>`; }
+function cellHTML(s) { return `<div class="cell" style="--c:${s.color}"><img src="${esc(s.img)}" alt=""><span>${esc(s.name)}</span></div>`; }
 
 async function startSpin() {
   if (busy) return; if (!user) return login();
-  const r = await addBalance(-CASE_PRICE);
+  const c = curCase;
+  const r = await addBalance(-c.price);
   if (!r.committed) return toast('Not enough balance', 'err');
   busy = true; lock(true); $('#spin-btn').disabled = true; $('#c-status').textContent = 'FATE DECIDING...';
 
-  const win = rollSkin();
+  const win = rollSkin(c);
   try { await uref('inventory').push(pure(win)); bumpOpened(); }       // awarded immediately so a reload can't lose it
-  catch(e) { await addBalance(CASE_PRICE); busy = false; lock(false); $('#spin-btn').disabled = false; return toast('Error, refunded', 'err'); }
+  catch(e) {
+    await addBalance(c.price); busy = false; lock(false); $('#spin-btn').disabled = false;
+    $('#c-status').textContent = c.name.toUpperCase(); return toast('Error, refunded', 'err');
+  }
 
+  const pool = caseSkins(c).map(x => x.skin);
   const strip = $('#strip');
-  strip.innerHTML = Array.from({length:70}, (_, i) => cellHTML(i === 50 ? win : SKINS[Math.floor(Math.random()*SKINS.length)])).join('');
+  strip.innerHTML = Array.from({length:70}, (_, i) => cellHTML(i === 50 ? win : pool[Math.floor(Math.random() * pool.length)])).join('');
   strip.style.transition = 'none'; strip.style.transform = 'translateX(0)'; void strip.offsetWidth;
 
   const w = $('.view').clientWidth;
@@ -589,8 +666,8 @@ async function startSpin() {
   })();
 
   setTimeout(() => {
-    busy = false; lock(false); $('#spin-btn').disabled = false; $('#c-status').textContent = 'SUPREME CASE';
-    fanfare(win.price >= 1000);
+    busy = false; lock(false); $('#spin-btn').disabled = false; $('#c-status').textContent = c.name.toUpperCase();
+    fanfare(win.price >= c.price);
     showResult({ win:true, skin:win, title:win.name, sub:`Worth ${fmt(win.price)}` });
   }, 9200);
 }
